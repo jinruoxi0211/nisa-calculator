@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NISA ポートフォリオ運用の10年シミュレーター | NISA Investment Simulator</title>
+    <meta name="description" content="NISA（つみたて投資枠・成長投資枠）を利用して、独自のインデックス資産ポートフォリオを作成し、将来の運用成果と節税額をシミュレーションします。">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb" id="orb-1"></div>
+    <div class="glow-orb" id="orb-2"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo-area">
+                <i class="fa-solid fa-chart-line logo-icon"></i>
+                <h1>NISA <span>Portfolio Simulator</span></h1>
+            </div>
+            <p class="subtitle">自分だけのインデックス・ポートフォリオを組み合わせて、NISAの非課税効果をシミュレーション</p>
+        </header>
+
+        <!-- KPI Grid -->
+        <section class="kpi-grid">
+            <div class="kpi-card" id="kpi-total-val">
+                <div class="kpi-icon"><i class="fa-solid fa-vault"></i></div>
+                <div class="kpi-content">
+                    <h3>将来の推定資産額</h3>
+                    <div class="kpi-value">¥0</div>
+                    <div class="kpi-label">元本含む運用総額</div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-profit">
+                <div class="kpi-icon" style="background: rgba(147, 51, 234, 0.15); color: #c084fc;"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                <div class="kpi-content">
+                    <h3>運用益 (非課税)</h3>
+                    <div class="kpi-value text-purple">¥0</div>
+                    <div class="kpi-label">増えたお金</div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-tax-save">
+                <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;"><i class="fa-solid fa-piggy-bank"></i></div>
+                <div class="kpi-content">
+                    <h3>NISAによる節税額</h3>
+                    <div class="kpi-value text-green">¥0</div>
+                    <div class="kpi-label">通常課税 (20.315%) の回避分</div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-principal">
+                <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;"><i class="fa-solid fa-sack-dollar"></i></div>
+                <div class="kpi-content">
+                    <h3>投資元本合計</h3>
+                    <div class="kpi-value text-yellow">¥0</div>
+                    <div class="kpi-label">自己資金の累計額</div>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-annual-return">
+                <div class="kpi-icon" style="background: rgba(56, 189, 248, 0.15); color: var(--color-blue);"><i class="fa-solid fa-percent"></i></div>
+                <div class="kpi-content">
+                    <h3>想定年間利回り</h3>
+                    <div class="kpi-value" style="color: var(--color-blue);">0.0%</div>
+                    <div class="kpi-label">ポートフォリオの平均利回り</div>
+                </div>
+            </div>
+        </section>
+
+        <main class="dashboard-grid">
+            <!-- Sidebar: Inputs -->
+            <aside class="sidebar card">
+                <h2><i class="fa-solid fa-sliders"></i> シミュレーション設定</h2>
+                
+                <!-- Investment settings -->
+                <div class="input-group">
+                    <div class="input-header">
+                        <label for="initial-investment"><i class="fa-solid fa-coins"></i> 初期投資額</label>
+                        <span class="value-display" id="initial-val-display">0 円</span>
+                    </div>
+                    <input type="range" id="initial-investment" min="0" max="12000000" step="100000" value="0">
+                    <div class="input-number-wrapper">
+                        <input type="number" id="initial-investment-num" min="0" max="18000000" value="0" class="num-input">
+                        <span class="unit">円</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-header">
+                        <label for="tsumitate-investment"><i class="fa-solid fa-calendar-days"></i> つみたて投資枠 (月額)</label>
+                        <span class="value-display" id="tsumitate-val-display">50,000 円</span>
+                    </div>
+                    <input type="range" id="tsumitate-investment" min="0" max="100000" step="5000" value="50000">
+                    <div class="input-number-wrapper">
+                        <input type="number" id="tsumitate-investment-num" min="0" max="100000" value="50000" class="num-input">
+                        <span class="unit">円/月</span>
+                    </div>
+                    <small class="help-text">※ つみたて投資枠の上限は月10万円（年120万円）です</small>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-header">
+                        <label for="growth-investment"><i class="fa-solid fa-chart-line"></i> 成長投資枠 (月額)</label>
+                        <span class="value-display" id="growth-val-display">50,000 円</span>
+                    </div>
+                    <input type="range" id="growth-investment" min="0" max="200000" step="10000" value="50000">
+                    <div class="input-number-wrapper">
+                        <input type="number" id="growth-investment-num" min="0" max="200000" value="50000" class="num-input">
+                        <span class="unit">円/月</span>
+                    </div>
+                    <small class="help-text">※ 成長投資枠の積立上限は月20万円（年240万円）です</small>
+                </div>
+
+                <div class="input-group">
+                    <div class="input-header">
+                        <label for="investment-period"><i class="fa-solid fa-hourglass-half"></i> 積立・運用期間</label>
+                        <span class="value-display" id="period-val-display">10 年</span>
+                    </div>
+                    <input type="range" id="investment-period" min="1" max="30" step="1" value="10">
+                    <div class="input-number-wrapper">
+                        <input type="number" id="investment-period-num" min="1" max="50" value="10" class="num-input">
+                        <span class="unit">年</span>
+                    </div>
+                </div>
+
+                <div class="input-group" style="margin-top: 1.5rem; margin-bottom: 1rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: var(--text-secondary); user-select: none;">
+                        <input type="checkbox" id="disable-nisa-limit" style="width: 16px; height: 16px; accent-color: var(--color-blue); cursor: pointer;">
+                        <span>生涯投資枠の上限(1800万円)を無制限にする</span>
+                    </label>
+                </div>
+
+                <div class="limit-status-box" id="limit-warning-box">
+                    <div class="limit-title"><i class="fa-solid fa-circle-info"></i> NISA限度額ステータス</div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="nisa-progress"></div>
+                    </div>
+                    <div class="progress-labels">
+                        <span id="nisa-used-text">使用額: ¥0</span>
+                        <span id="nisa-total-text">生涯限度額: ¥18,000,000</span>
+                    </div>
+                    <div class="warning-text" id="nisa-limit-warning" style="display: none;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 生涯限度額（1800万円）に達したため、以後は新規積立を停止し運用のみ継続します。
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center/Right Area: Portfolio & Charts -->
+            <div class="content-area">
+                <!-- Portfolio Builder -->
+                <section class="portfolio-builder card">
+                    <h2><i class="fa-solid fa-chart-pie"></i> アセットポートフォリオの作成</h2>
+                    <p class="description-text">各インデックスの配分割合を設定してください（合計が100%になるように自動調整されます）。鍵アイコンで割合を固定できます。</p>
+                    
+                    <div class="portfolio-controls">
+                        <!-- Index 1: S&P 500 -->
+                        <div class="index-row" data-index="sp500">
+                            <div class="index-info">
+                                <span class="index-color-indicator" style="background: #38bdf8;"></span>
+                                <div class="index-details">
+                                    <span class="index-name">S&P 500</span>
+                                    <span class="index-desc">米国主要企業500社で構成されるインデックス</span>
+                                </div>
+                            </div>
+                            <div class="index-slider-wrapper">
+                                <input type="range" class="index-slider" id="slider-sp500" min="0" max="100" value="40">
+                                <span class="percent-display" id="display-sp500">40%</span>
+                            </div>
+                            <div class="index-action-wrapper">
+                                <button class="lock-btn" id="lock-sp500" title="この比率を固定する">
+                                    <i class="fa-solid fa-unlock"></i>
+                                </button>
+                                <div class="return-input-group">
+                                    <label>期待リターン</label>
+                                    <input type="number" class="return-input" id="return-sp500" value="9.0" step="0.1" min="-5" max="30">%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Index 2: All Country -->
+                        <div class="index-row" data-index="acwi">
+                            <div class="index-info">
+                                <span class="index-color-indicator" style="background: #34d399;"></span>
+                                <div class="index-details">
+                                    <span class="index-name">オール・カントリー</span>
+                                    <span class="index-desc">全世界の大型・中型株に分散投資する主要指数</span>
+                                </div>
+                            </div>
+                            <div class="index-slider-wrapper">
+                                <input type="range" class="index-slider" id="slider-acwi" min="0" max="100" value="30">
+                                <span class="percent-display" id="display-acwi">30%</span>
+                            </div>
+                            <div class="index-action-wrapper">
+                                <button class="lock-btn" id="lock-acwi" title="この比率を固定する">
+                                    <i class="fa-solid fa-unlock"></i>
+                                </button>
+                                <div class="return-input-group">
+                                    <label>期待リターン</label>
+                                    <input type="number" class="return-input" id="return-acwi" value="8.0" step="0.1" min="-5" max="30">%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Index 3: NASDAQ 100 -->
+                        <div class="index-row" data-index="nasdaq">
+                            <div class="index-info">
+                                <span class="index-color-indicator" style="background: #fbbf24;"></span>
+                                <div class="index-details">
+                                    <span class="index-name">NASDAQ 100</span>
+                                    <span class="index-desc">米国のナスダック市場を代表するハイテク株中心の100社</span>
+                                </div>
+                            </div>
+                            <div class="index-slider-wrapper">
+                                <input type="range" class="index-slider" id="slider-nasdaq" min="0" max="100" value="20">
+                                <span class="percent-display" id="display-nasdaq">20%</span>
+                            </div>
+                            <div class="index-action-wrapper">
+                                <button class="lock-btn" id="lock-nasdaq" title="この比率を固定する">
+                                    <i class="fa-solid fa-unlock"></i>
+                                </button>
+                                <div class="return-input-group">
+                                    <label>期待リターン</label>
+                                    <input type="number" class="return-input" id="return-nasdaq" value="12.0" step="0.1" min="-5" max="30">%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Index 4: Nikkei 225 -->
+                        <div class="index-row" data-index="nikkei">
+                            <div class="index-info">
+                                <span class="index-color-indicator" style="background: #f87171;"></span>
+                                <div class="index-details">
+                                    <span class="index-name">日経平均株価</span>
+                                    <span class="index-desc">日本を代表する東証プライム市場の225銘柄</span>
+                                </div>
+                            </div>
+                            <div class="index-slider-wrapper">
+                                <input type="range" class="index-slider" id="slider-nikkei" min="0" max="100" value="10">
+                                <span class="percent-display" id="display-nikkei">10%</span>
+                            </div>
+                            <div class="index-action-wrapper">
+                                <button class="lock-btn" id="lock-nikkei" title="この比率を固定する">
+                                    <i class="fa-solid fa-unlock"></i>
+                                </button>
+                                <div class="return-input-group">
+                                    <label>期待リターン</label>
+                                    <input type="number" class="return-input" id="return-nikkei" value="5.0" step="0.1" min="-5" max="30">%
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Index 5: Emerging Markets -->
+                        <div class="index-row" data-index="emerging">
+                            <div class="index-info">
+                                <span class="index-color-indicator" style="background: #c084fc;"></span>
+                                <div class="index-details">
+                                    <span class="index-name">新興国株式</span>
+                                    <span class="index-desc">中国、インド、ブラジル等の急成長を遂げる新興国の株式</span>
+                                </div>
+                            </div>
+                            <div class="index-slider-wrapper">
+                                <input type="range" class="index-slider" id="slider-emerging" min="0" max="100" value="0">
+                                <span class="percent-display" id="display-emerging">0%</span>
+                            </div>
+                            <div class="index-action-wrapper">
+                                <button class="lock-btn" id="lock-emerging" title="この比率を固定する">
+                                    <i class="fa-solid fa-unlock"></i>
+                                </button>
+                                <div class="return-input-group">
+                                    <label>期待リターン</label>
+                                    <input type="number" class="return-input" id="return-emerging" value="6.0" step="0.1" min="-5" max="30">%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portfolio-footer">
+                        <div class="total-allocation-box" style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;">
+                            <div>
+                                <span>配分合計:</span>
+                                <strong id="total-allocation">100%</strong>
+                            </div>
+                            <div>
+                                <span>平均想定利回り:</span>
+                                <strong id="portfolio-expected-return" style="color: var(--color-purple); font-family: var(--font-heading); font-size: 1.3rem; margin-left: 0.25rem;">0.0%</strong>
+                            </div>
+                        </div>
+                        <button class="btn btn-secondary" id="reset-portfolio-btn"><i class="fa-solid fa-rotate-left"></i> 均等に配分する</button>
+                    </div>
+                </section>
+
+                <!-- Visual Charts -->
+                <div class="charts-container">
+                    <div class="chart-box card flex-2">
+                        <h3><i class="fa-solid fa-chart-area"></i> 資産推移シミュレーション</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="growthChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-box card flex-1">
+                        <h3><i class="fa-solid fa-chart-pie"></i> 設定ポートフォリオ</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="allocationChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="comparison-card card">
+                    <h3><i class="fa-solid fa-scale-balanced"></i> NISA口座 vs 特定口座(課税) の比較</h3>
+                    <div class="comparison-flex">
+                        <div class="comparison-chart-wrapper">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                        <div class="comparison-details">
+                            <p>同じアセット・ポートフォリオで運用した場合、特定口座では利益に対して<strong>20.315%</strong>（所得税15.315％、住民税5％）の税金が課されますが、NISA口座なら<strong>非課税</strong>となります。</p>
+                            <ul class="tax-comparison-list">
+                                <li>
+                                    <span class="label">NISA最終受取額:</span>
+                                    <strong class="text-green" id="tax-nisa-total">¥0</strong>
+                                </li>
+                                <li>
+                                    <span class="label">特定口座最終受取額:</span>
+                                    <strong class="text-red" id="tax-taxable-total">¥0</strong>
+                                </li>
+                                <li>
+                                    <span class="label">手取り金額の差額 (節税効果):</span>
+                                    <strong class="badge-saving" id="tax-diff-total">¥0</strong>
+                                </li>
+                            </ul>
+                            <div class="formula-info">
+                                <i class="fa-solid fa-circle-question"></i> 計算式: 課税額 ＝ (運用総額 － 投資元本) × 20.315%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>※本シミュレーターで算出される運用成績はシミュレーションであり、将来の運用成果を保証するものではありません。</p>
+            <p>&copy; 2026 NISA Portfolio Simulator</p>
+        </footer>
+    </div>
+
+    <!-- Main JavaScript Application -->
+    <script src="app.js"></script>
+</body>
+</html>
